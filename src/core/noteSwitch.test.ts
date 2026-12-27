@@ -64,3 +64,13 @@ it('saves an edit into the note on screen, not into the one being opened', () =>
   expect(saves().flat()).toContain('B: B edited');
   expect(saves().flat()).not.toContain('B: A edited');
 });
+
+it('does not send a note again after switching away from it', () => {
+  const { bridge, open, saves, wait } = connect();
+  open('A');
+  bridge.onEditorValueChanged('A edited');
+  open('B');
+  bridge.onEditorValueChanged('B edited');
+  wait();
+  expect(saves()).toEqual([['A: A edited'], ['B: B edited']]);
+});
