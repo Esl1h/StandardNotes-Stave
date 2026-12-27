@@ -510,6 +510,7 @@ export default class ComponentRelay {
       if (isNewItem && this.pendingSaveTimeout) {
         clearTimeout(this.pendingSaveTimeout)
         this.performSavingOfItems(this.pendingSaveParams)
+        this.pendingSaveItems = []
         this.pendingSaveTimeout = undefined
         this.pendingSaveParams = undefined
       }
