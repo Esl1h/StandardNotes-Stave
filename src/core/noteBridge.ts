@@ -68,7 +68,11 @@ export class NoteBridge {
     private relay: Relay = createRelay()
   ) {
     relay.streamContextItem((note) => {
-      this.note = note;
+      // A metadata-only item of another note has no text yet: the editor still
+      // shows the previous one, and what is typed belongs there.
+      if (!note.isMetadataUpdate || note.uuid === this.shownNoteId) {
+        this.note = note;
+      }
       this.delegate.setLocked(isLocked(note));
       if (note.isMetadataUpdate) {
         return;
@@ -113,10 +117,13 @@ export class NoteBridge {
     }
     this.lastSaved = text;
     this.echoGuard.recordSave(text);
-    this.relay.saveItemWithPresave(note, () => {
+    const apply = () => {
       note.content.text = text;
       note.content.preview_plain = this.preview(text);
       note.content.preview_html = undefined;
-    });
+    };
+    // Now too: a save of another note can take this one's place in the queue.
+    apply();
+    this.relay.saveItemWithPresave(note, apply);
   }
 }
