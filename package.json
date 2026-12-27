@@ -55,7 +55,7 @@
     "@lezer/highlight": "^1.2.5",
     "@standardnotes/stylekit": "^5.29.3",
     "abcjs": "^6.7.2",
-    "lucide-react": "^1.73.0",
+    "lucide-react": "^1.77.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "uuid": "^14.0.3"
@@ -71,7 +71,7 @@
     "@types/node": "^22.20.4",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
-    "@vitejs/plugin-react": "^6.1.2",
+    "@vitejs/plugin-react": "^6.3.0",
     "@vitest/coverage-v8": "^5.0.3",
     "eslint": "^10.15.0",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -83,6 +83,6 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.73.0",
     "vite": "^8.3.8",
-    "vitest": "^5.0.3"
+    "vitest": "^5.1.1"
   }
 }
