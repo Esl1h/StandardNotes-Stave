@@ -172,6 +172,19 @@ test('applies a note that merely equals a save of the previous note', () => {
 
 test('reads and writes component data through the relay', () => {
   const { relay } = fakeRelay();
+test('a late echo does not undo a remote edit shown after that save', () => {
+  const { relay, push } = fakeRelay();
+  const d = delegate();
+  const bridge = new NoteBridge(d, preview, relay);
+  push(note('n1', 'a'));
+  bridge.onEditorValueChanged('ab');
+
+  push(note('n1', 'remote'));
+  push(note('n1', 'ab'));
+
+  expect(d.texts).toEqual(['a', 'remote']);
+});
+
   relay.getComponentDataValueForKey.mockReturnValue({ n1: 'matrix' });
   const bridge = new NoteBridge(delegate(), preview, relay);
 
