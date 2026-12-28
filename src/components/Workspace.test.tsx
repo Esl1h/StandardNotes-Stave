@@ -355,3 +355,74 @@ test('typing does not rebuild the highlighting', () => {
 
   expect(one.language).not.toHaveBeenCalled();
 });
+
+describe('importing a file', () => {
+  const start = (text: string) => {
+    let finish: (text: string) => void = () => {};
+    const read = new Promise<string>((resolve) => {
+      finish = resolve;
+    });
+    Object.assign(one, { importFile: vi.fn(() => read) });
+    const onTextChange = vi.fn();
+    const ui = (rawText: string, epoch: number) => (
+      <Workspace
+        rawText={rawText}
+        epoch={epoch}
+        locked={false}
+        mobile={false}
+        onTextChange={onTextChange}
+      />
+    );
+    const { rerender, container } = render(ui(text, 1));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'File' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Import into One…' }));
+    const file = Object.assign(new File(['x'], 'song.gp'), {
+      arrayBuffer: async () => new ArrayBuffer(1),
+    });
+    fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [file] } });
+    return {
+      onTextChange,
+      show: (rawText: string, epoch: number) => rerender(ui(rawText, epoch)),
+      finish: () => act(async () => finish('1: imported')),
+    };
+  };
+
+  afterEach(() => {
+    Reflect.deleteProperty(one, 'importFile');
+  });
+
+  test('fills an empty note', async () => {
+    const { onTextChange, finish } = start('');
+    await finish();
+    expect(onTextChange).toHaveBeenCalledWith('1: imported');
+  });
+
+  test.each(['', '1: other note'])('leaves a note opened meanwhile alone (%j)', async (other) => {
+    const { onTextChange, show, finish } = start('');
+    show(other, 2);
+    await finish();
+
+    expect(onTextChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent(/another note was opened/i);
+  });
+
+  test('asks before replacing text that arrived meanwhile', async () => {
+    const { onTextChange, show, finish } = start('');
+    show('1: typed', 1);
+    await finish();
+
+    expect(onTextChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toHaveTextContent('Replace the note with song.gp?');
+  });
+
+  test('the question closes when another note opens', async () => {
+    const { show, finish } = start('1: notes');
+    await finish();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    show('1: other note', 2);
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
