@@ -124,6 +124,7 @@ function Workspace({ rawText, epoch, locked, mobile, onTextChange }: WorkspacePr
     setPrefs((current) => ({ ...current, [key]: value }));
   }, []);
 
+  const language = useMemo(() => engine?.language?.() ?? [], [engine]);
   useEffect(() => watchTheme(() => setTheme(themeColors())), []);
 
   const errors = reported.engine === engine ? reported.errors : NO_ERRORS;
@@ -633,7 +634,7 @@ function Workspace({ rawText, epoch, locked, mobile, onTextChange }: WorkspacePr
         rawText={rawText}
         epoch={epoch}
         readOnly={!editable}
-        language={engine?.language?.() ?? []}
+        language={language}
         errors={errors}
         onTextChange={onTextChange}
         onSelection={(from, to) => setSelection([from, to])}

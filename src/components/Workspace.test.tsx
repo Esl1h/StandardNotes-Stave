@@ -23,6 +23,7 @@ const { one, two } = vi.hoisted(() => {
       insert: cmd.kind === 'note' ? `<${label} note ${cmd.dur}>` : `<${cmd.kind}>`,
     }),
     mount: vi.fn(async () => instance()),
+    language: vi.fn(() => []),
     tools: () => [
       {
         id: 'quarter',
@@ -340,4 +341,17 @@ describe('the pane divider', () => {
       expect(readPreference('split')).toBe(0.7);
     }
   );
+});
+
+test('typing does not rebuild the highlighting', () => {
+  const ui = (text: string) => (
+    <Workspace rawText={text} epoch={1} locked={false} mobile={false} onTextChange={vi.fn()} />
+  );
+  const { rerender } = render(ui('1: a'));
+  one.language.mockClear();
+
+  rerender(ui('1: ab'));
+  rerender(ui('1: abc'));
+
+  expect(one.language).not.toHaveBeenCalled();
 });
