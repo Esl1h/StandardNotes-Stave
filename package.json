@@ -54,7 +54,7 @@
     "@coderline/alphatab": "^1.9.0",
     "@lezer/highlight": "^1.2.5",
     "@standardnotes/stylekit": "^5.29.3",
-    "abcjs": "^6.7.2",
+    "abcjs": "^6.7.3",
     "lucide-react": "^1.77.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
