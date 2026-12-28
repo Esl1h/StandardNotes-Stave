@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.3.4] - 2026-12-28
+
+### Fixed
+
+- Keep a remote edit when a late echo arrives
+- Never import a file into another note
+
+### Performance
+
+- Drop the note copy kept by each save
+- Build the highlighting once per notation
+
 ## [1.3.3] - 2026-12-27
 
 ### Fixed
