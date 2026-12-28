@@ -11,6 +11,7 @@ const fakeRelay = () => {
     saveItemWithPresave: vi.fn((_note: StreamedNote, presave: () => void) => presave()),
     getComponentDataValueForKey: vi.fn(),
     setComponentDataValueForKey: vi.fn(),
+    releaseSavedPayloads: vi.fn(),
   };
   return { relay, push: (note: StreamedNote) => stream!(note) };
 };
@@ -46,6 +47,20 @@ const note = (uuid: string, text: string, extra = {}): StreamedNote => ({
   uuid,
   content: { text },
   ...extra,
+});
+
+test('each save releases the payloads of the saves before it', () => {
+  const { relay, push } = fakeRelay();
+  const bridge = new NoteBridge(delegate(), preview, relay);
+  push(note('n1', ''));
+
+  bridge.onEditorValueChanged('first');
+  expect(relay.releaseSavedPayloads.mock.invocationCallOrder[0]).toBeLessThan(
+    relay.saveItemWithPresave.mock.invocationCallOrder[0]
+  );
+
+  bridge.onEditorValueChanged('second');
+  expect(relay.releaseSavedPayloads).toHaveBeenCalledTimes(2);
 });
 
 test('hands the streamed note text and id to the editor', () => {
@@ -157,6 +172,19 @@ test('still applies text that is not one of its own saves', () => {
   expect(d.texts).toEqual(['a', 'remote']);
 });
 
+test('a late echo does not undo a remote edit shown after that save', () => {
+  const { relay, push } = fakeRelay();
+  const d = delegate();
+  const bridge = new NoteBridge(d, preview, relay);
+  push(note('n1', 'a'));
+  bridge.onEditorValueChanged('ab');
+
+  push(note('n1', 'remote'));
+  push(note('n1', 'ab'));
+
+  expect(d.texts).toEqual(['a', 'remote']);
+});
+
 test('applies a note that merely equals a save of the previous note', () => {
   const { relay, push } = fakeRelay();
   const d = delegate();
@@ -172,19 +200,6 @@ test('applies a note that merely equals a save of the previous note', () => {
 
 test('reads and writes component data through the relay', () => {
   const { relay } = fakeRelay();
-test('a late echo does not undo a remote edit shown after that save', () => {
-  const { relay, push } = fakeRelay();
-  const d = delegate();
-  const bridge = new NoteBridge(d, preview, relay);
-  push(note('n1', 'a'));
-  bridge.onEditorValueChanged('ab');
-
-  push(note('n1', 'remote'));
-  push(note('n1', 'ab'));
-
-  expect(d.texts).toEqual(['a', 'remote']);
-});
-
   relay.getComponentDataValueForKey.mockReturnValue({ n1: 'matrix' });
   const bridge = new NoteBridge(delegate(), preview, relay);
 
