@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type EditorView } from '@codemirror/view';
 import { redo, undo } from '@codemirror/commands';
 import {
@@ -101,11 +101,19 @@ function Workspace({ rawText, epoch, locked, mobile, onTextChange }: WorkspacePr
   const [played, setPlayed] = useState<{ instance?: EngineInstance; state: PlayerState }>({
     state: STOPPED,
   });
-  const [dialog, setDialog] = useState<DialogName | null>(null);
+  // Kept with its note: a question about one note must not be answered in another.
+  const [opened, setOpened] = useState<{ epoch: number; name: DialogName } | null>(null);
+  const dialog = opened?.epoch === epoch ? opened.name : null;
+  const setDialog = (name: DialogName | null) => setOpened(name && { epoch, name });
   // With the bars hidden (phones), the tools open in a drawer at the bottom.
   const [drawer, setDrawer] = useState(false);
-  // What last failed on this instance (playback, export), shown above the panes.
-  const [failure, setFailure] = useState<{ instance: EngineInstance | null; message: string }>();
+  // What last failed, shown above the panes: on this instance (playback,
+  // export), or in this note (import, which no renderer takes part in).
+  const [failure, setFailure] = useState<
+    { message: string } & ({ instance: EngineInstance | null } | { epoch: number })
+  >();
+  const failed =
+    failure && ('epoch' in failure ? failure.epoch === epoch : failure.instance === instance);
   const viewRef = useRef<EditorView | null>(null);
   const importRef = useRef<HTMLInputElement | null>(null);
   const [importer, setImporter] = useState<Engine>();
@@ -116,6 +124,7 @@ function Workspace({ rawText, epoch, locked, mobile, onTextChange }: WorkspacePr
     const chosen = override?.epoch === epoch ? engineById(override.id) : undefined;
     return chosen ?? detectEngine(rawText, prefs.defaultEngine);
   }, [override, epoch, rawText, prefs.defaultEngine]);
+  const language = useMemo(() => engine?.language?.() ?? [], [engine]);
   const empty = rawText.trim() === '';
   const editable = !locked;
 
@@ -185,6 +194,12 @@ function Workspace({ rawText, epoch, locked, mobile, onTextChange }: WorkspacePr
     onTextChange(text);
   };
 
+  // What is on screen now, for work that outlives the render that started it.
+  const shown = useRef({ rawText, epoch });
+  useLayoutEffect(() => {
+    shown.current = { rawText, epoch };
+  }, [rawText, epoch]);
+
   const importFile = async (into: Engine, file: File) => {
     setFailure(undefined);
     try {
@@ -192,10 +207,16 @@ function Workspace({ rawText, epoch, locked, mobile, onTextChange }: WorkspacePr
         throw new Error(`${file.name} is larger than ${MAX_IMPORT_BYTES / 1024 / 1024} MB.`);
       }
       const text = await into.importFile!(new Uint8Array(await file.arrayBuffer()));
-      if (empty) startWith(into, text);
+      if (shown.current.epoch !== epoch) {
+        throw new Error('another note was opened meanwhile. Nothing was replaced.');
+      }
+      if (shown.current.rawText.trim() === '') startWith(into, text);
       else setDialog({ replaceWith: { engine: into, text, file: file.name } });
     } catch (error) {
-      setFailure({ instance, message: `Import failed: ${(error as Error).message}` });
+      setFailure({
+        epoch: shown.current.epoch,
+        message: `Import failed: ${(error as Error).message}`,
+      });
     }
   };
 
@@ -633,7 +654,7 @@ function Workspace({ rawText, epoch, locked, mobile, onTextChange }: WorkspacePr
         rawText={rawText}
         epoch={epoch}
         readOnly={!editable}
-        language={engine?.language?.() ?? []}
+        language={language}
         errors={errors}
         onTextChange={onTextChange}
         onSelection={(from, to) => setSelection([from, to])}
@@ -824,7 +845,7 @@ function Workspace({ rawText, epoch, locked, mobile, onTextChange }: WorkspacePr
           This note is locked: it can be read and played, not edited.
         </p>
       )}
-      {failure && failure.instance === instance && (
+      {failed && (
         <p className="action-error" role="alert">
           {failure.message}
         </p>
